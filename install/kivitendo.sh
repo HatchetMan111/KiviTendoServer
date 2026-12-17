@@ -809,11 +809,12 @@ if [ ! -d "$APP_DIR/.git" ]; then
 fi
 git -C "$APP_DIR" remote get-url origin >/dev/null 2>&1 || git -C "$APP_DIR" remote add origin "$KIVI_REPO_URL"
 git -C "$APP_DIR" remote set-url origin "$KIVI_REPO_URL"
-if git -C "$APP_DIR" fetch -q --depth 1 origin "$KIVI_REF" 2>/dev/null; then
+# depth 2: login.pl (SL::Git) fragt HEAD~1..HEAD ab und braucht den Vorgänger.
+if git -C "$APP_DIR" fetch -q --depth 2 origin "$KIVI_REF" 2>/dev/null; then
     :
-elif git -C "$APP_DIR" fetch -q --depth 1 origin "refs/tags/$KIVI_REF" 2>/dev/null; then
+elif git -C "$APP_DIR" fetch -q --depth 2 origin "refs/tags/$KIVI_REF" 2>/dev/null; then
     :
-elif git -C "$APP_DIR" fetch -q --depth 1 origin "refs/heads/$KIVI_REF" 2>/dev/null; then
+elif git -C "$APP_DIR" fetch -q --depth 2 origin "refs/heads/$KIVI_REF" 2>/dev/null; then
     :
 else
     die "Kivitendo-Ref '${KIVI_REF}' konnte nicht von ${KIVI_REPO_URL} geladen werden. Prüfe --app-version (z. B. release-4.1.0)."
