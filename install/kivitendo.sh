@@ -822,6 +822,12 @@ git -C "$APP_DIR" checkout -q --force FETCH_HEAD
 if [ ! -f "$APP_DIR/VERSION" ] || [ ! -f "$APP_DIR/fcgi/dispatcher.fcgi" ]; then
     die "Kivitendo-Checkout unvollständig (VERSION oder fcgi/dispatcher.fcgi fehlt)."
 fi
+# login.pl (SL::Git) liest die Git-Historie als www-data. Der Code bleibt
+# root-owned; safe.directory systemweit setzen, sonst landet "dubious ownership"
+# im Apache-Log.
+if ! git config --system --get-all safe.directory 2>/dev/null | grep -qxF "$APP_DIR"; then
+    git config --system --add safe.directory "$APP_DIR" 2>/dev/null || true
+fi
 
 CONF="$APP_DIR/config/kivitendo.conf"
 if [ ! -f "$CONF" ]; then

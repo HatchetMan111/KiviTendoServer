@@ -139,7 +139,7 @@ for pat in \
     "database" "kivitendo_auth" "CREATE ROLE kivitendo LOGIN CREATEDB" \
     "CREATE EXTENSION IF NOT EXISTS pg_trgm" "git -C \"\$APP_DIR\" fetch" "checkout -q --force FETCH_HEAD" \
     "chown -R www-data:www-data" "install.env" "KIVI_SUPERUSER_UPGRADES_READY" \
-    "kivitendo-installer-bootstrap.pl" "KIVI_RESET_PASSWORD" \
+    "kivitendo-installer-bootstrap.pl" "KIVI_RESET_PASSWORD" "safe.directory" \
     "kivitendo-task-server.service" "systemctl restart kivitendo-task-server" \
     "systemctl restart apache2" "action=LoginScreen/login" "AUTH}password" \
     "curl -s -L -b /tmp/kivi.cookies" "kivitendo - \${KIVI_ADMIN_USER} -" "eingeloggt, HTTP 200" \
