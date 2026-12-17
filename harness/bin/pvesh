@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -u
+STATE="${HARNESS_STATE:?HARNESS_STATE fehlt}"
+mkdir -p "$STATE"
+echo "pvesh $*" >> "$STATE/pvesh.log"
+if [[ "${1:-}" == "get" && "${2:-}" == "/cluster/nextid" ]]; then
+    if [[ -f "$STATE/nextid" ]]; then cat "$STATE/nextid"; else echo "150"; fi
+fi
+exit 0

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -u
+STATE="${HARNESS_STATE:?HARNESS_STATE fehlt}"
+mkdir -p "$STATE"
+echo "pvesm $*" >> "$STATE/pvesm.log"
+if [[ "${1:-}" == "status" ]]; then
+    if [[ -f "$STATE/pvesm_status" ]]; then
+        cat "$STATE/pvesm_status"
+    else
+        cat <<'OUT'
+Name             Type     Status           Total            Used       Available        %
+local            dir      active          50000.00         45000.00         5000.00   90.00%
+local-lvm        lvmthin  active         180000.00         20000.00       160000.00   11.11%
+OUT
+    fi
+fi
+exit 0

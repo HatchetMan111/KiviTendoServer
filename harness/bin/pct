@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+# Mock für `pct` – steuert den Installationsfluss über State-Dateien.
+set -u
+STATE="${HARNESS_STATE:?HARNESS_STATE fehlt}"
+mkdir -p "$STATE"
+LOG="$STATE/pct.log"
+touch "$LOG"
+cmd="${1:-}"; shift || true
+echo "pct $cmd $*" >> "$LOG"
+
+get_ev() {
+    local key="$1" a
+    for a in "${EXEC_ARGS[@]:-}"; do
+        case "$a" in "$key="*) printf '%s' "${a#*=}"; return 0 ;; esac
+    done
+    return 1
+}
+
+case "$cmd" in
+    list)
+        if [[ -f "$STATE/ct_list" ]]; then cat "$STATE/ct_list"; fi
+        exit 0 ;;
+    create)
+        id="${1:-}"
+        hostname=""
+        prev=""
+        for a in "$@"; do
+            if [[ "$prev" == "--hostname" ]]; then hostname="$a"; fi
+            prev="$a"
+        done
+        touch "$STATE/ct_list"
+        echo "$id running ${hostname:-kivitendo}" >> "$STATE/ct_list"
+        exit 0 ;;
+    status)
+        id="${1:-}"
+        if [[ -f "$STATE/ct_list" ]] && grep -q "^${id} " "$STATE/ct_list"; then
+            if grep -q "^${id} stopped" "$STATE/ct_list"; then
+                echo "status: stopped"
+            else
+                echo "status: running"
+            fi
+            exit 0
+        fi
+        echo "Container '$id' does not exist" >&2
+        exit 2 ;;
+    start)
+        id="${1:-}"
+        if [[ -f "$STATE/ct_list" ]]; then
+            awk -v id="$id" '$1==id {$2="running"} {print}' "$STATE/ct_list" > "$STATE/ct_list.tmp" && mv "$STATE/ct_list.tmp" "$STATE/ct_list"
+        fi
+        echo "startet"
+        exit 0 ;;
+    stop)
+        exit 0 ;;
+    destroy)
+        id="${1:-}"
+        if [[ -f "$STATE/ct_list" ]]; then
+            grep -v "^$id " "$STATE/ct_list" > "$STATE/ct_list.tmp" || true
+            mv "$STATE/ct_list.tmp" "$STATE/ct_list"
+        fi
+        exit 0 ;;
+    push)
+        exit 0 ;;
+    pull)
+        dst="${3:-}"
+        if [[ -n "$dst" ]]; then printf 'mock-backup-content\n' > "$dst"; fi
+        exit 0 ;;
+    exec)
+        shift || true   # CT-ID
+        EXEC_ARGS=("$@")
+        args="$*"
+        case "$args" in
+            *"hostname -I"*)
+                if [[ -f "$STATE/ct_ip" ]]; then cat "$STATE/ct_ip"; else echo "${HARNESS_CT_IP:-10.0.0.77}"; fi
+                ;;
+            *"setup-inner.sh"*)
+                touch "$STATE/inner-run"
+                : > "$STATE/inner-env.log"
+                for a in "${EXEC_ARGS[@]}"; do
+                    case "$a" in KIVI_*) echo "$a" >> "$STATE/inner-env.log" ;; esac
+                done
+                port=$(get_ev KIVI_PORT || true)
+                ref=$(get_ev KIVI_REF || true)
+                chart=$(get_ev KIVI_CHART || true)
+                admin=$(get_ev KIVI_ADMIN_USER || true)
+                client=$(get_ev KIVI_CLIENT_NAME || true)
+                apw=$(get_ev KIVI_ADMIN_PASSWORD || true)
+                dbpw=$(get_ev KIVI_DB_PASSWORD || true)
+                reset=$(get_ev KIVI_RESET_PASSWORD || true)
+                if [[ -f "$STATE/install_env" ]]; then
+                    old_apw=$(sed -n "s/^STORED_ADMIN_PASSWORD='\(.*\)'/\1/p" "$STATE/install_env")
+                    old_dbpw=$(sed -n "s/^STORED_DB_PASSWORD='\(.*\)'/\1/p" "$STATE/install_env")
+                    if [[ "$reset" == "1" && -n "$apw" ]]; then :; else apw="$old_apw"; fi
+                    dbpw="${old_dbpw:-$dbpw}"
+                fi
+                cat > "$STATE/install_env" <<ENV
+STORED_PORT='${port}'
+STORED_REF='${ref}'
+STORED_CHART='${chart}'
+STORED_ADMIN_USER='${admin}'
+STORED_CLIENT_NAME='${client}'
+STORED_ADMIN_PASSWORD='${apw}'
+STORED_DB_PASSWORD='${dbpw}'
+ENV
+                exit 0 ;;
+            *"systemctl is-active --quiet"*)
+                fail="${HARNESS_FAIL_SERVICE:-}"
+                if [[ -f "$STATE/fail_service" ]]; then fail=$(cat "$STATE/fail_service"); fi
+                if [[ -n "$fail" ]]; then
+                    for a in "${EXEC_ARGS[@]}"; do
+                        if [[ "$a" == "$fail" ]]; then exit 3; fi
+                    done
+                fi
+                if [[ -f "$STATE/svc" && "$(cat "$STATE/svc")" == "failed" ]]; then exit 3; fi
+                exit 0 ;;
+            *"install.env"*)
+                key=$(printf '%s\n' "$args" | grep -oE 'STORED_[A-Z_]+' | head -1)
+                if [[ -n "$key" && -f "$STATE/install_env" ]]; then
+                    sed -n "s/^${key}='\(.*\)'/\1/p" "$STATE/install_env"
+                fi
+                exit 0 ;;
+            *"getent hosts"*)
+                if [[ "$(cat "$STATE/dnsfail" 2>/dev/null || echo 0)" == "1" && ! -f "$STATE/dnsfix" ]]; then
+                    exit 2
+                fi
+                exit 0 ;;
+            *"resolv.conf"*)
+                if [[ "$args" == *"nameserver"* ]]; then touch "$STATE/dnsfix"; fi
+                exit 0 ;;
+            *"dhclient-enter-hooks"*)
+                touch "$STATE/dnsfix"
+                exit 0 ;;
+            *"cat /var/www/kivitendo-erp/VERSION"*)
+                if [[ -f "$STATE/version" ]]; then cat "$STATE/version"; else echo "4.1.0"; fi
+                exit 0 ;;
+            *"journalctl"*|*"Setup-Log"*)
+                echo "(mock-journal)"
+                if [[ "$args" == *"apache2ctl configtest"* ]]; then echo "(mock: apache2ctl configtest)"; fi
+                exit 0 ;;
+            *"pg_dump"*)
+                touch "$STATE/backup-run"
+                exit 0 ;;
+            *"sh -c"*|*"systemctl status"*|*"apache2ctl configtest"*)
+                echo "(mock-diagnose)"
+                exit 0 ;;
+            *)
+                exit 0 ;;
+        esac
+        exit 0 ;;
+esac
+exit 0

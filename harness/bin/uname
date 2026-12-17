@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -u
+STATE="${HARNESS_STATE:-}"
+if [[ "${1:-}" == "-m" ]]; then
+    if [[ -n "$STATE" && -f "$STATE/uname_m" ]]; then
+        cat "$STATE/uname_m"
+    else
+        echo "x86_64"
+    fi
+    exit 0
+fi
+echo "Linux"
+exit 0

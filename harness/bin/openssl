@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -u
+for a in "$@"; do
+    if [[ "$a" == "-hex" ]]; then
+        echo "deadbeefcafebabe1234567890abcdef"
+        exit 0
+    fi
+done
+echo "HarnessRootPass1"
+exit 0

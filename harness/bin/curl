@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -u
+STATE="${HARNESS_STATE:?HARNESS_STATE fehlt}"
+mkdir -p "$STATE"
+echo "curl $*" >> "$STATE/curl.log"
+out=""
+url=""
+prev=""
+for a in "$@"; do
+    if [[ "$prev" == "-o" ]]; then out="$a"; fi
+    if [[ "$a" == http://* || "$a" == https://* ]]; then url="$a"; fi
+    prev="$a"
+done
+if [[ -n "$out" ]]; then
+    printf 'ssh-ed25519 AAAAMockKey harness@local\n' > "$out"
+    exit 0
+fi
+if [[ "$url" == *"/admin.pl"* ]]; then
+    code=$(cat "$STATE/host_admin_code" 2>/dev/null || echo 200)
+    if [[ -f "$STATE/host_admin_body" ]]; then body=$(cat "$STATE/host_admin_body"); else body='<h1>kivitendo v4.1.0 administration</h1><input id="admin_password">'; fi
+else
+    code=$(cat "$STATE/host_login_code" 2>/dev/null || echo 200)
+    if [[ -f "$STATE/host_login_body" ]]; then body=$(cat "$STATE/host_login_body"); else body='<h1>kivitendo v4.1.0</h1><input id="username">'; fi
+fi
+printf '%s\n%s' "$body" "$code"
+exit 0
