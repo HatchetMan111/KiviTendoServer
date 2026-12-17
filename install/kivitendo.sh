@@ -446,8 +446,13 @@ gen_db_pass() {
 # ── Argumente parsen ───────────────────────────────────────────────────────
 parse_args() {
     local args=("$@")
-    if [[ "$0" == -* ]]; then
+    # `bash -c "SCRIPT" -- --update` setzt $0="--" und übergibt Optionen in $@;
+    # `bash -c "SCRIPT" --update` setzt $0="--update" direkt. Beides abfangen.
+    if [[ "$0" == -* && "$0" != "--" && "$0" != "-s" ]]; then
         args=("$0" "$@")
+    fi
+    if [[ ${#args[@]} -gt 0 && "${args[0]}" == "--" ]]; then
+        args=("${args[@]:1}")
     fi
     local i=0 n=${#args[@]} opt val
     while [[ $i -lt $n ]]; do

@@ -186,7 +186,7 @@ bash harness/run.sh
 ```
 
 Der Mock-Harness testet `install/kivitendo.sh` End-to-End gegen eine gemockte Proxmox-Umgebung
-(199 Assertions): Syntax/Shellcheck, eingebettete Deploy-Dateien (exakter Abgleich mit `deploy/`),
+(201 Assertions): Syntax/Shellcheck, eingebettete Deploy-Dateien (exakter Abgleich mit `deploy/`),
 Perl-Syntaxcheck des Bootstraps, Install-Flow (Default + alle Optionen), Template-/Arch-Filter,
 Storage-Ranking, bestehende Container/`--force`, belegte ID, Update inkl. Passwort-Reset und
 Persistenz, Status, Uninstall, Backup, Logs, Service-/HTTP-/DNS-Fehlerpfade sowie `$0`-Fallback.

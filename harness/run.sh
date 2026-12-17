@@ -474,6 +474,13 @@ OUT=$(cd /tmp && unshare -rm env -i PATH="$FAKEBIN:/usr/bin:/bin" HOME=/root TER
         HARNESS_STATE="$ST" bash -c "$(cat "$SCRIPT")" --status 2>&1)
 assert_out "Status Kivitendo" "\$0-Fallback: bash -c SCRIPT --status erkennt Option"
 
+ST=$(new_state status_z0_dash)
+printf '150 running kivitendo\n' > "$ST/ct_list"
+OUT=$(cd /tmp && unshare -rm env -i PATH="$FAKEBIN:/usr/bin:/bin" HOME=/root TERM=dumb \
+        HARNESS_STATE="$ST" bash -c "$(cat "$SCRIPT")" -- --status 2>&1)
+assert_not_out "Unbekannte Option: --" "README-Form -- --status: Trennstrich wird akzeptiert"
+assert_out "Status Kivitendo" "README-Form -- --status funktioniert"
+
 # ── 10) Uninstall ──────────────────────────────────────────────────────────
 echo "— Uninstall"
 ST=$(new_state rm_yes)
