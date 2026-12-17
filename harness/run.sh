@@ -133,7 +133,7 @@ INNER_MISSING=""
 for pat in \
     "apt-get update" "apt-get install" "postgresql" "apache2" "libapache2-mod-fcgid" \
     "texlive-latex-extra" "libdbd-pg-perl" "librose-db-object-perl" "libimager-qrcode-perl" \
-    "a2enmod fcgid headers" "AliasMatch ^/kivitendo-erp/[^/]+\\.pl\$ /var/www/kivitendo-erp/fcgi/dispatcher.fcgi" \
+    "a2enmod fcgid headers" "--no-install-recommends" "curl -sSL" "AliasMatch ^/kivitendo-erp/[^/]+\\.pl\$ /var/www/kivitendo-erp/fcgi/dispatcher.fcgi" \
     "Listen %s" "FcgidMaxRequestLen 104857600" "apache2ctl configtest" \
     "kivitendo.conf" "admin_password = \${ADMIN_PASSWORD}" "document_path = \${APP_DIR}/kivi_documents" \
     "database" "kivitendo_auth" "CREATE ROLE kivitendo LOGIN CREATEDB" \
@@ -550,6 +550,12 @@ printf 'nope\n' > "$ST/host_admin_body"
 OUT=$(run_installer "$ST" 2>&1); RC=$?
 [[ "$RC" -ne 0 ]] && ok_case "Admin-Fail: Exit != 0" || fail_case "Admin-Fail: Exit != 0" "Exit war 0"
 assert_out "Admin-Seite antwortet nicht" "Admin-Fail: klare Meldung"
+
+ST=$(new_state admin_redirect)
+touch "$ST/host_admin_redirect"
+OUT=$(run_installer "$ST" 2>&1); RC=$?
+assert_rc "$RC" 0 "Admin-Redirect (302 → login): Install exit 0"
+assert_out "Admin-Seite erreichbar: http://10.0.0.77:8080/kivitendo-erp/admin.pl (HTTP 200)" "Admin-Redirect: curl folgt Redirect (-L) und sieht 200"
 
 ST=$(new_state dns_fail)
 echo "1" > "$ST/dnsfail"

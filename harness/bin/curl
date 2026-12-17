@@ -15,7 +15,15 @@ if [[ -n "$out" ]]; then
     printf 'ssh-ed25519 AAAAMockKey harness@local\n' > "$out"
     exit 0
 fi
+follow=0
+for a in "$@"; do
+    case "$a" in -L|-sL|-Ls|*L*) [[ "$a" == -* ]] && follow=1 ;; esac
+done
 if [[ "$url" == *"/admin.pl"* ]]; then
+    if [[ -f "$STATE/host_admin_redirect" && "$follow" == "0" ]]; then
+        printf '\n302'
+        exit 0
+    fi
     code=$(cat "$STATE/host_admin_code" 2>/dev/null || echo 200)
     if [[ -f "$STATE/host_admin_body" ]]; then body=$(cat "$STATE/host_admin_body"); else body='<h1>kivitendo v4.1.0 administration</h1><input id="admin_password">'; fi
 else

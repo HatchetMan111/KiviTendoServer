@@ -679,7 +679,7 @@ fi
 
 log "Pakete installieren (Apache/FCGI, PostgreSQL, Perl-Module, TeX Live) ..."
 apt-get update -qq -o Acquire::Retries=3
-apt-get install -y -qq -o Acquire::Retries=3 \
+apt-get install -y -qq --no-install-recommends -o Acquire::Retries=3 \
     apache2 \
     ca-certificates \
     curl \
@@ -760,6 +760,7 @@ apt-get install -y -qq -o Acquire::Retries=3 \
     texlive-latex-recommended \
     texlive-luatex \
     texlive-plain-generic
+apt-get clean
 echo "    Paketinstallation abgeschlossen."
 
 log "PostgreSQL starten und Datenbanken vorbereiten ..."
@@ -955,7 +956,7 @@ ADMIN_URL="${BASE}/admin.pl"
 LOGIN_OK=0
 code=""
 for _ in $(seq 1 30); do
-    code=$(curl -s -o /tmp/kivi-login.html -w '%{http_code}' --max-time 3 "$LOGIN_URL" || true)
+    code=$(curl -sSL -o /tmp/kivi-login.html -w '%{http_code}' --max-time 5 "$LOGIN_URL" || true)
     if [ "$code" = "200" ] && grep -qi 'kivitendo' /tmp/kivi-login.html; then
         LOGIN_OK=1
         break
@@ -970,7 +971,7 @@ echo "    ✔ Login-Seite: HTTP 200"
 
 ADMIN_OK=0
 for _ in $(seq 1 10); do
-    code=$(curl -s -o /tmp/kivi-admin.html -w '%{http_code}' --max-time 3 "$ADMIN_URL" || true)
+    code=$(curl -sSL -o /tmp/kivi-admin.html -w '%{http_code}' --max-time 5 "$ADMIN_URL" || true)
     if [ "$code" = "200" ] && grep -qi 'admin_password\|administration' /tmp/kivi-admin.html; then
         ADMIN_OK=1
         break
@@ -1439,7 +1440,7 @@ check_http_marker() {
     # URL MARKER – gibt "CODE" zurück, Body wird in $HTTP_BODY abgelegt
     local url="$1" marker="$2" resp=""
     HTTP_BODY=""
-    resp=$(curl -s --max-time 5 -w $'\n%{http_code}' "$url" 2>/dev/null || true)
+    resp=$(curl -sL --max-time 5 -w $'\n%{http_code}' "$url" 2>/dev/null || true)
     HTTP_CODE="${resp##*$'\n'}"
     HTTP_BODY="${resp%$'\n'*}"
     [[ -n "$HTTP_CODE" ]] || HTTP_CODE="000"
