@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 #  🧾 Kivitendo – One-Click-Installer (Proxmox VE)
-#  https://github.com/HatchetMan111/Kivitendo-Proxmox
+#  https://github.com/HatchetMan111/KiviTendoServer
 #
 #  Erstellt einen unprivilegierten LXC-Container und installiert darin
 #  Kivitendo (https://github.com/kivitendo/kivitendo-erp, Release-Pin
@@ -15,7 +15,7 @@
 #  die Gruppe "Vollzugriff" automatisch ein – inklusive Login-Test.
 #
 #  Installation (auf dem Proxmox-Host als root):
-#    bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/Kivitendo-Proxmox/main/install/kivitendo.sh)"
+#    bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/KiviTendoServer/main/install/kivitendo.sh)"
 #
 #  Mit Optionen (direkt hinter dem schließenden Anführungszeichen):
 #    ... " --id 215 --port 8080 --memory 4096 --admin-password MeinPasswort1
@@ -36,7 +36,7 @@ UPSTREAM_REPO_URL="https://github.com/${UPSTREAM_OWNER}/${UPSTREAM_REPO}.git"
 UPSTREAM_REF_DEFAULT="release-4.1.0"
 APP_REF="$UPSTREAM_REF_DEFAULT"
 REPO_OWNER="HatchetMan111"
-REPO_NAME="Kivitendo-Proxmox"
+REPO_NAME="KiviTendoServer"
 REPO_REF="main"
 APP_DIR="/var/www/kivitendo-erp"
 CT_ID="${KIVI_CT_ID:-}"      # leer = nächste freie ID (pvesh get /cluster/nextid)
@@ -309,10 +309,12 @@ storage_rank() {
 
 size_to_mb() {
     local v="$1" unit n
-    # pvesm status liefert i.d.R. reine MiB-Zahlen (z. B. 96665.00); ältere
-    # Formate hängen K/M/G/T an. Beides → MB.
+    # `pvesm status` gibt die Spalten "Total (KiB)/Used (KiB)/Available (KiB)"
+    # als reine KiB-Zahlen aus (z. B. 30589668.00). Ältere/alternative Formate
+    # hängen K/M/G/T an. Beides → MB.
     if [[ "$v" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
-        echo "${v%%.*}"
+        n="${v%%.*}"
+        echo $(( n / 1024 ))
         return 0
     fi
     unit="${v: -1}"
@@ -332,8 +334,14 @@ size_to_mb() {
 }
 
 detect_storage() {
-    local out="" best="" best_rank=99 best_avail=-1
-    local name type avail rank mb
+    # need_mb = benötigter Platz (MB). Storages mit genug Platz werden nach
+    # Rang bevorzugt (lvmthin → zfspool → … → dir); reicht keiner, wird der
+    # beste Rang als Fallback geliefert (do_install bricht dann mit klarer
+    # Meldung ab, statt auf der Host-Root-Platte zu landen).
+    local need_mb="${1:-0}"
+    local out="" name type avail rank mb
+    local fit_name="" fit_rank=99 fit_mb=-1
+    local fb_name="" fb_rank=99 fb_mb=-1
     out=$(pvesm status --content rootdir 2>/dev/null || true)
     if [[ -z "$out" ]]; then
         out=$(pvesm status 2>/dev/null || true)
@@ -344,13 +352,17 @@ detect_storage() {
         fi
         mb=$(size_to_mb "${avail:--}")
         rank=$(storage_rank "$type")
-        if [[ $rank -lt $best_rank || ( $rank -eq $best_rank && $mb -gt $best_avail ) ]]; then
-            best="$name"
-            best_rank=$rank
-            best_avail=$mb
+        if [[ "$need_mb" -le 0 || "$mb" -ge "$need_mb" ]]; then
+            if [[ $rank -lt $fit_rank || ( $rank -eq $fit_rank && $mb -gt $fit_mb ) ]]; then
+                fit_name="$name"; fit_rank=$rank; fit_mb=$mb
+            fi
+        else
+            if [[ $rank -lt $fb_rank || ( $rank -eq $fb_rank && $mb -gt $fb_mb ) ]]; then
+                fb_name="$name"; fb_rank=$rank; fb_mb=$mb
+            fi
         fi
     done <<< "$(awk 'NR>1 { if (NF>=7) { if ($3=="active") print $1, $2, $6 } else if (NF==6) { print $1, $2, $5 } }' <<< "$out")"
-    echo "$best"
+    if [[ -n "$fit_name" ]]; then echo "$fit_name"; else echo "$fb_name"; fi
 }
 
 storage_free_mb() {
@@ -553,7 +565,7 @@ print_help() {
     cat <<'EOF'
 🧾 Kivitendo – Proxmox-Installer (deutsches Open-Source-Web-ERP/Rechnungsbuchhaltung)
 
-Installation:   bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/Kivitendo-Proxmox/main/install/kivitendo.sh)"
+Installation:   bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/KiviTendoServer/main/install/kivitendo.sh)"
 
 Optionen (hinter dem schließenden Anführungszeichen anhängen, z. B. ... " --id 215):
   --id ID              Container-ID (Default: nächste freie ID via pvesh)
@@ -661,7 +673,7 @@ chmod 600 "$ENV_FILE"
 if [ -n "${KIVI_HOST_DNS:-}" ]; then
     log "DNS festschreiben (DHCP-DNS nicht überschreiben) ..."
     mkdir -p /etc/dhcp/dhclient-enter-hooks.d
-    printf '# Kivitendo-Proxmox: resolv.conf nicht von DHCP überschreiben lassen\nmake_resolv_conf() { :; }\n' > /etc/dhcp/dhclient-enter-hooks.d/no-dns
+    printf '# KiviTendoServer: resolv.conf nicht von DHCP überschreiben lassen\nmake_resolv_conf() { :; }\n' > /etc/dhcp/dhclient-enter-hooks.d/no-dns
     printf 'nameserver %s\nnameserver 1.1.1.1\nnameserver 9.9.9.9\n' "$KIVI_HOST_DNS" > /etc/resolv.conf
 fi
 
@@ -1001,7 +1013,7 @@ write_bootstrap_script() {
     cat > "$TMP_DIR/kivitendo-bootstrap.pl" <<'BOOTSTRAPEOF'
 #!/usr/bin/perl
 # =============================================================================
-#  Kivitendo-Proxmox – Datenbank-Bootstrap (Auth-DB, Mandant, Admin-Benutzer)
+#  KiviTendoServer – Datenbank-Bootstrap (Auth-DB, Mandant, Admin-Benutzer)
 #
 #  Läuft im Container als www-data aus /var/www/kivitendo-erp/scripts/.
 #  Idempotent – auch für --update geeignet:
@@ -1640,7 +1652,7 @@ do_install() {
 
     header "💾 Storage"
     if [[ -z "$CT_STORAGE" ]]; then
-        CT_STORAGE=$(detect_storage)
+        CT_STORAGE=$(detect_storage $(( CT_ROOTFS * 1024 )))
         if [[ -z "$CT_STORAGE" ]]; then
             die "Kein Storage für Container (rootdir) gefunden.\n  Übersicht: pvesm status   – dann: ${ONE_LINER} --storage NAME"
         fi
@@ -1657,9 +1669,9 @@ do_install() {
     local free_mb
     free_mb=$(storage_free_mb "$CT_STORAGE")
     if [[ "$free_mb" -gt 0 && "$free_mb" -lt $(( CT_ROOTFS * 1024 )) ]]; then
-        warn "Storage '${CT_STORAGE}' hat nur ~${free_mb} MB frei – ${CT_ROOTFS} GB angefragt."
+        die "Storage '${CT_STORAGE}' hat nur ~${free_mb} MB frei, benötigt werden ${CT_ROOTFS} GB ($(( CT_ROOTFS * 1024 )) MB).\n  Anderen Storage wählen (--storage NAME), Platz freiräumen oder --disk verkleinern.\n  Übersicht: pvesm status"
     fi
-    ok "Container-Disk: ${CT_STORAGE}, ${CT_ROOTFS} GB"
+    ok "Container-Disk: ${CT_STORAGE}, ${CT_ROOTFS} GB (frei: ~${free_mb:-?} MB)"
 
     if [[ -z "$CT_ID" ]]; then
         CT_ID=$(find_free_id)

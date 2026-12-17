@@ -8,9 +8,9 @@ if [[ "${1:-}" == "status" ]]; then
         cat "$STATE/pvesm_status"
     else
         cat <<'OUT'
-Name             Type     Status           Total            Used       Available        %
-local            dir      active          50000.00         45000.00         5000.00   90.00%
-local-lvm        lvmthin  active         180000.00         20000.00       160000.00   11.11%
+Name             Type     Status     Total (KiB)      Used (KiB) Available (KiB)        %
+local            dir      active        10000000         9000000         1000000   90.00%
+local-lvm        lvmthin  active       180000000        20000000       160000000   11.11%
 OUT
     fi
 fi

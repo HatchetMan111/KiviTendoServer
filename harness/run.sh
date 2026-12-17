@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  🧪 Kivitendo-Proxmox – Mock-Harness
+#  🧪 KiviTendoServer – Mock-Harness
 #  Testet install/kivitendo.sh end-to-end gegen eine gemockte Proxmox-Umgebung:
 #   - `unshare -rm` mappt den Harness-User auf root (EUID-Prüfung des Scripts)
 #   - pct/pvesh/pveam/pvesm/qm/curl/openssl/uname/sleep als Mocks (Fakebin),
@@ -147,8 +147,8 @@ for pat in \
 done
 if [[ -z "$INNER_MISSING" ]]; then ok_case "Inner-Script-Struktur (Pakete, Apache/FCGI, DB, Bootstrap, Login-Test)"; else fail_case "Inner-Script-Struktur" "fehlt:$INNER_MISSING"; fi
 if /bin/grep -q "cat > \"\$TMP_DIR/setup-inner.sh\" <<'INNEREOF'" "$SCRIPT"; then ok_case "INNEREOF ist quoted (keine Host-Expansion)"; else fail_case "INNEREOF quoting" "Heredoc nicht quoted"; fi
-if /bin/grep -qF 'raw.githubusercontent.com/HatchetMan111/Kivitendo-Proxmox/main/install/kivitendo.sh' "$SCRIPT" || /bin/grep -qF "https://raw.githubusercontent.com/\${REPO_OWNER}/\${REPO_NAME}/\${REPO_REF}/install/kivitendo.sh" "$SCRIPT"; then
-    ok_case "ONE_LINER zeigt auf Repo-Raw-URL (Kivitendo-Proxmox)"
+if /bin/grep -qF 'raw.githubusercontent.com/HatchetMan111/KiviTendoServer/main/install/kivitendo.sh' "$SCRIPT" || /bin/grep -qF "https://raw.githubusercontent.com/\${REPO_OWNER}/\${REPO_NAME}/\${REPO_REF}/install/kivitendo.sh" "$SCRIPT"; then
+    ok_case "ONE_LINER zeigt auf Repo-Raw-URL (KiviTendoServer)"
 else
     fail_case "ONE_LINER" "Raw-URL stimmt nicht"
 fi
@@ -186,6 +186,7 @@ assert_log "$ST" "pct.log" "--cores 2" "Install: 2 vCPU (Default)"
 assert_log "$ST" "pct.log" "--memory 4096" "Install: 4096 MB RAM (Default)"
 assert_log "$ST" "pct.log" "--swap 1024" "Install: 1024 MB Swap (Default)"
 assert_log "$ST" "pct.log" "--rootfs local-lvm:16" "Install: 16 GB auf Thin-Pool local-lvm (auto)"
+assert_out "Container-Disk: local-lvm, 16 GB (frei: ~" "Install: Storage-Freianzeige in MB"
 assert_log "$ST" "pct.log" "--unprivileged 1" "Install: unprivilegierter CT"
 assert_log "$ST" "pct.log" "--features nesting=1,keyctl=1" "Install: features nesting+keyctl"
 assert_log "$ST" "pct.log" "--onboot 1" "Install: onboot 1 (Reboot-sicher)"
@@ -223,9 +224,9 @@ assert_log "$ST" "curl.log" "/kivitendo-erp/admin.pl" "Install: Host-Check Admin
 echo "— Optionen"
 ST=$(new_state options2)
 cat > "$ST/pvesm_status" <<'PV'
-Name             Type     Status           Total            Used       Available        %
-local            dir      active          50000.00         45000.00         5000.00   90.00%
-data-lvm         lvmthin  active         180000.00         20000.00       160000.00   11.11%
+Name             Type     Status     Total (KiB)      Used (KiB) Available (KiB)        %
+local            dir      active        10000000         9000000         1000000   90.00%
+data-lvm         lvmthin  active       180000000        20000000       160000000   11.11%
 PV
 OUT=$(run_installer "$ST" --id 210 --port 8099 --hostname kivi --cores 4 --memory 6144 --swap 512 \
     --disk 24 --storage data-lvm --ip 192.168.178.50/24 --gateway 192.168.178.1 \
@@ -305,10 +306,10 @@ assert_log "$ST" "pct.log" "debian-13-standard_13.2-1_arm64.tar.zst" "Template: 
 
 ST=$(new_state storage_thin)
 cat > "$ST/pvesm_status" <<'PV'
-Name             Type     Status           Total            Used       Available        %
-local            dir      active          50000.00         45000.00         5000.00   90.00%
-zfs-pool         zfspool  active          90000.00         10000.00        80000.00   11.11%
-big-lvm          lvmthin  active         180000.00         20000.00       160000.00   11.11%
+Name             Type     Status     Total (KiB)      Used (KiB) Available (KiB)        %
+local            dir      active        10000000         9000000         1000000   90.00%
+zfs-pool         zfspool  active        90000000        10000000        80000000   11.11%
+big-lvm          lvmthin  active       180000000        20000000       160000000   11.11%
 PV
 OUT=$(run_installer "$ST" 2>&1); RC=$?
 assert_rc "$RC" 0 "Storage: exit 0"
@@ -316,14 +317,36 @@ assert_log "$ST" "pct.log" "--rootfs big-lvm:16" "Storage: lvmthin schlägt zfsp
 
 ST=$(new_state storage_dir)
 cat > "$ST/pvesm_status" <<'PV'
-Name             Type     Status           Total            Used       Available        %
-local            dir      active          50000.00         45000.00         5000.00   90.00%
+Name             Type     Status     Total (KiB)      Used (KiB) Available (KiB)        %
+local            dir      active        71126168        36877748        30589668   51.85%
 PV
 OUT=$(run_installer "$ST" 2>&1); RC=$?
-assert_rc "$RC" 0 "Storage dir-only: exit 0"
+assert_rc "$RC" 0 "Storage dir-only (genug Platz): exit 0"
 assert_out "dir-Storage" "Storage dir-only: Warnung vor Host-Root-Platte"
-assert_out "nur ~5000 MB frei" "Storage dir-only: Platzwarnung (5000 < 16384 MB)"
 assert_log "$ST" "pct.log" "--rootfs local:16" "Storage dir-only: nutzt local (dir) als Fallback"
+
+ST=$(new_state storage_pve_live)
+cat > "$ST/pvesm_status" <<'PV'
+Name             Type     Status     Total (KiB)      Used (KiB) Available (KiB)        %
+local            dir      active        71126168        36877748        30589668   51.85%
+local-lvm        lvmthin  active       165195776       156902948         8292827   94.98%
+PV
+OUT=$(run_installer "$ST" 2>&1); RC=$?
+assert_rc "$RC" 0 "Storage PVE-Live-Layout (local-lvm fast voll): exit 0"
+assert_out "Automatisch gewählt: local (Typ dir)" "Storage Live: wählt local mit genug Platz statt vollem local-lvm"
+assert_out "dir-Storage" "Storage Live: Warnung vor dir-Storage"
+assert_log "$ST" "pct.log" "--rootfs local:16" "Storage Live: rootfs auf local:16"
+
+ST=$(new_state storage_insufficient)
+cat > "$ST/pvesm_status" <<'PV'
+Name             Type     Status     Total (KiB)      Used (KiB) Available (KiB)        %
+local-lvm        lvmthin  active       165195776       156902948         8292827   94.98%
+PV
+OUT=$(run_installer "$ST" 2>&1); RC=$?
+[[ "$RC" -ne 0 ]] && ok_case "Storage zu voll: Exit != 0" || fail_case "Storage zu voll: Exit != 0" "Exit war 0"
+assert_out "hat nur ~8098 MB frei" "Storage zu voll: klare Meldung mit freiem Platz"
+assert_out "--disk verkleinern" "Storage zu voll: Handlungsoptionen genannt"
+assert_no_log "$ST" "pct.log" "create " "Storage zu voll: kein pct create"
 
 ST=$(new_state storage_bad)
 OUT=$(run_installer "$ST" --storage gibtsnicht 2>&1)

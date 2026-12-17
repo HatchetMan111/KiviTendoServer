@@ -1,6 +1,6 @@
 #!/usr/bin/perl
 # =============================================================================
-#  Kivitendo-Proxmox – Datenbank-Bootstrap (Auth-DB, Mandant, Admin-Benutzer)
+#  KiviTendoServer – Datenbank-Bootstrap (Auth-DB, Mandant, Admin-Benutzer)
 #
 #  Läuft im Container als www-data aus /var/www/kivitendo-erp/scripts/.
 #  Idempotent – auch für --update geeignet:

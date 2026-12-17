@@ -1,4 +1,4 @@
-# 🧾 Kivitendo-Proxmox
+# 🧾 KiviTendoServer – Kivitendo-Installer für Proxmox VE
 
 Ein-Klick-Installer für [Kivitendo](https://github.com/kivitendo/kivitendo-erp) auf Proxmox VE –
 im Stil der Proxmox VE Community Scripts (eigenständig, **kein** offizielles Community-Script vorhanden).
@@ -14,13 +14,13 @@ vollständig lokal im eigenen LAN, ohne Cloud-Zwang.
 Auf dem Proxmox-Host als root:
 
 ```bash
-bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/Kivitendo-Proxmox/main/install/kivitendo.sh)"
+bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/KiviTendoServer/main/install/kivitendo.sh)"
 ```
 
 Optionen hängen direkt hinter dem schließenden Anführungszeichen:
 
 ```bash
-bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/Kivitendo-Proxmox/main/install/kivitendo.sh)" -- --id 215 --port 8080 --admin-password MeinPasswort1
+bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/KiviTendoServer/main/install/kivitendo.sh)" -- --id 215 --port 8080 --admin-password MeinPasswort1
 ```
 
 ## Was das Script tut
@@ -101,7 +101,7 @@ Erste Schritte:
 ## Update
 
 ```bash
-bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/Kivitendo-Proxmox/main/install/kivitendo.sh)" -- --update
+bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/KiviTendoServer/main/install/kivitendo.sh)" -- --update
 ```
 
 - aktualisiert den Code auf `release-4.1.0` (oder `--app-version REF`)
@@ -116,7 +116,7 @@ Mit `--update --app-version <tag|branch|commit>` lässt sich eine andere Version
 
 ```bash
 # Backup auf den Host ziehen (Standard: /root/kivitendo-backup-<stamp>.tar.gz)
-bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/Kivitendo-Proxmox/main/install/kivitendo.sh)" -- --backup
+bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/KiviTendoServer/main/install/kivitendo.sh)" -- --backup
 ```
 
 Enthält `kivitendo_auth.dump` und `kivitendo.dump` (`pg_dump -Fc`), `config/kivitendo.conf`,
@@ -148,9 +148,9 @@ Zusätzlich empfiehlt sich ein regelmäßiger Proxmox-Snapshot/Backup des Contai
 ## Logs, Status, Deinstallieren
 
 ```bash
-bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/Kivitendo-Proxmox/main/install/kivitendo.sh)" -- --status
-bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/Kivitendo-Proxmox/main/install/kivitendo.sh)" -- --logs 100
-bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/Kivitendo-Proxmox/main/install/kivitendo.sh)" -- --uninstall
+bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/KiviTendoServer/main/install/kivitendo.sh)" -- --status
+bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/KiviTendoServer/main/install/kivitendo.sh)" -- --logs 100
+bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/KiviTendoServer/main/install/kivitendo.sh)" -- --uninstall
 ```
 
 `--uninstall` stoppt und löscht den Container inklusive aller Buchhaltungsdaten (fragt nach; `--yes` überspringt die Rückfrage). Vorher `--backup` ziehen.
@@ -186,7 +186,7 @@ bash harness/run.sh
 ```
 
 Der Mock-Harness testet `install/kivitendo.sh` End-to-End gegen eine gemockte Proxmox-Umgebung
-(189 Assertions): Syntax/Shellcheck, eingebettete Deploy-Dateien (exakter Abgleich mit `deploy/`),
+(197 Assertions): Syntax/Shellcheck, eingebettete Deploy-Dateien (exakter Abgleich mit `deploy/`),
 Perl-Syntaxcheck des Bootstraps, Install-Flow (Default + alle Optionen), Template-/Arch-Filter,
 Storage-Ranking, bestehende Container/`--force`, belegte ID, Update inkl. Passwort-Reset und
 Persistenz, Status, Uninstall, Backup, Logs, Service-/HTTP-/DNS-Fehlerpfade sowie `$0`-Fallback.
