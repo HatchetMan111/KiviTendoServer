@@ -994,14 +994,18 @@ CLIENT_ID=$(runuser -u postgres -- psql -d kivitendo_auth -tAc "SELECT id FROM a
 
 rm -f /tmp/kivi.cookies /tmp/kivi-login-post.html
 curl -s -c /tmp/kivi.cookies -o /dev/null --max-time 5 "$LOGIN_URL" || true
-login_code=$(curl -s -b /tmp/kivi.cookies -c /tmp/kivi.cookies -o /tmp/kivi-login-post.html -w '%{http_code}' --max-time 10 \
+# Browser-konformer POST (action im Body) + Redirects folgen und die
+# eingeloggte Startseite (Titel "kivitendo - <user> - <version>") prüfen.
+# Ein reiner 302-Check wäre zu schwach: auch ein fehlgeschlagener Login
+# kann über login.pl?action=company_logo umleiten.
+login_code=$(curl -s -L -b /tmp/kivi.cookies -c /tmp/kivi.cookies -o /tmp/kivi-login-post.html -w '%{http_code}' --max-time 15 \
     --data-urlencode 'action=LoginScreen/login' \
     --data-urlencode "{AUTH}login=${KIVI_ADMIN_USER}" \
     --data-urlencode "{AUTH}password=${ADMIN_PASSWORD}" \
     --data-urlencode "{AUTH}client_id=${CLIENT_ID}" \
     "${BASE}/controller.pl" || true)
-if [ "$login_code" = "302" ] || [ "$login_code" = "303" ]; then
-    echo "    ✔ Login-Test mit Benutzer '${KIVI_ADMIN_USER}' erfolgreich (HTTP ${login_code})"
+if [ "$login_code" = "200" ] && grep -qF "kivitendo - ${KIVI_ADMIN_USER} -" /tmp/kivi-login-post.html; then
+    echo "    ✔ Login-Test mit Benutzer '${KIVI_ADMIN_USER}' erfolgreich (eingeloggt, HTTP 200)"
 else
     echo "    ✘ Login-Test fehlgeschlagen (HTTP ${login_code}); Antwortauszug:" >&2
     head -c 800 /tmp/kivi-login-post.html >&2 2>/dev/null || true

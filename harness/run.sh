@@ -142,6 +142,7 @@ for pat in \
     "kivitendo-installer-bootstrap.pl" "KIVI_RESET_PASSWORD" \
     "kivitendo-task-server.service" "systemctl restart kivitendo-task-server" \
     "systemctl restart apache2" "action=LoginScreen/login" "AUTH}password" \
+    "curl -s -L -b /tmp/kivi.cookies" "kivitendo - \${KIVI_ADMIN_USER} -" "eingeloggt, HTTP 200" \
     "admin_password\\|administration" "HTTP 200" "setup-inner.sh" "Setup abgeschlossen" ; do
     if ! /bin/grep -qF -- "$pat" "$TMP_INNER/setup-inner.sh"; then INNER_MISSING="$INNER_MISSING | $pat"; fi
 done
