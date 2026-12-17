@@ -193,5 +193,10 @@ Persistenz, Status, Uninstall, Backup, Logs, Service-/HTTP-/DNS-Fehlerpfade sowi
 
 Der Perl-Bootstrap (`deploy/kivitendo-setup.pl`) wurde zusätzlich real gegen eine lokale
 PostgreSQL-Instanz ausgeführt (frisches Schema, 82 Auth-Upgrades, 726 DB-Upgrades, Passwort-Hash-
-und `SL::Auth`-Login-Prüfung, idempotenter Re-Run, SKR04-Lauf). Ein vollständiger Live-Lauf auf
-einem echten Proxmox-Host (Apache/FastCGI + Browser-Login + Reboot-Test) steht noch aus.
+und `SL::Auth`-Login-Prüfung, idempotenter Re-Run, SKR04-Lauf).
+
+Live getestet auf einem Proxmox-VE-9.1.1-Host: frischer Einzeiler-Lauf (unprivilegierter
+Debian-13-LXC, automatische Storage-Wahl, PostgreSQL-Bootstrap mit SKR03, alle drei Services
+aktiv, Login-/Admin-Seite HTTP 200, Browser-Login mit Session, `scripts/installation_check.pl -r -l`
+„All OK“ inkl. LaTeX), außerdem `--update` (idempotent, Daten erhalten), `--status`, `--logs`,
+`--backup` (pg_dump + Konfiguration + Dokumente) und `pct reboot` mit erneuter Login-Prüfung.
