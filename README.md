@@ -9,6 +9,30 @@ DMS, Bankimport und Auswertungen (BWA, Kontenblatt, Saldenliste, OP-Liste, GuV/B
 Dieser Installer bringt die Anwendung in einen unprivilegierten LXC-Container –
 vollständig lokal im eigenen LAN, ohne Cloud-Zwang.
 
+## Was kann Kivitendo?
+
+Kivitendo ist ein vollständiges **Warenwirtschafts- und Finanzbuchhaltungs-ERP** für kleine und
+mittlere Unternehmen mit Fokus auf den deutschen Markt (SKR03/SKR04, DATEV, UStVA, GoBD).
+Alles läuft lokal im eigenen Container – typische Aufgaben:
+
+| Bereich | Funktionen |
+|---|---|
+| **Stammdaten & CRM** | Kunden, Lieferanten, Kontakte mit Adressen, Ansprechpartnern, Bankdaten, Konditionen und CRM-Notizen; Artikel, Dienstleistungen, Baugruppen/Stücklisten, Sortimente; Projekte; Preisregeln/Staffelpreise und Preisaktualisierung; Anforderungsspezifikationen |
+| **Verkauf (AR)** | Angebote, Aufträge, Auftragsbestätigungen, Lieferscheine, Rechnungen, Gutschriften, Reklamationen; periodische Rechnungen, Sammel-Rechnungslauf und -druck, Mahnwesen, Briefe; Auftragseingang, Lieferplanung und Verkaufsauswertungen |
+| **Einkauf (AP)** | Anfragen (RFQ), Bestellungen, Bestellbestätigungen, Lieferscheine/Wareneingang, Lieferantenrechnungen, Reklamationen; Disposition (knapper Bestand, Bestellkorb); E-Rechnungs-Import |
+| **Lager & Fertigung** | Bestände, Ein-/Aus-/Umlagerungen, Produktion von Baugruppen aus Stücklisten, Inventur, Bestandszählung mit Abgleich, Lagerjournal sowie Bestands- und Verbrauchsreports |
+| **Buchhaltung & Finanzen** | Kontenrahmen SKR03/SKR04, Kontenplan, Buchungsvorbereitung und Buchungsgruppen, Steuerzonen; Kasse und Bank, Zahlungen, Bankimport (CSV, MT940, CAMT.053), Bankabgleich; SEPA-Lastschriften und -Überweisungen; DATEV-Export-Assistent und DATEV-Pay-Postings-Import; GoBD-Export, Jahresabschluss |
+| **Auswertungen & Controlling** | Saldenliste, BWA, GuV/Erfolgsrechnung, Bilanz, UStVA, Finanzübersicht, Liquiditätsvorschau, Debitoren-/Kreditoren-OP (AR/AP Aging), Journal, Finanzcontrolling, Lieferplan, Lieferwert, Verkaufsreport, Projekt- und Auftragspositionsauswertung |
+| **E-Rechnungen** | ZUGFeRD/Factur-X und XRechnung: Erstellung/Validierung von Rechnungs-PDFs mit eingebettetem XML sowie Import von E-Rechnungen (z. B. Lieferantenrechnungen); in der Mandantenkonfiguration aktivierbar |
+| **Dokumente & Organisation** | Dokumentenmanagement (Anhänge/Dokumente an Datensätzen, Archiv `kivi_documents`), LaTeX-/PDF-Vorlagen, Serienbriefe, E-Mail-Journal, Wiedervorlagen/TODOs, Zeiterfassung, Hintergrundjobs über den `kivitendo-task-server` |
+| **Schnittstellen** | DATEV, ZUGFeRD/Factur-X/XRechnung, GoBD, CSV-Importe, Bankformate CSV/MT940/CAMT.053, SEPA-XML; Webshop-Anbindung an Shopware, Shopware 6 und WooCommerce (Bestellungen und Artikel) |
+| **Mandanten & Benutzer** | Mehrere Mandanten über den Admin-Bereich/Datenbank-Datasets, Benutzer, Gruppen und feingranulare Rechte, Druckerverwaltung, Mandantenkonfiguration |
+
+**Was Kivitendo nicht ist:** kein Lohn-/Gehaltsabrechnungsprogramm, kein eigener Webshop (nur
+Anbindung an bestehende Shops) und keine Bank-Direktschnittstelle (Bankdaten kommen per Import
+und SEPA-Dateien). Die Web-UI läuft standardmäßig per HTTP im LAN – für Zugriff von außen einen
+Reverse-Proxy mit HTTPS davorschalten oder ein VPN nutzen.
+
 ## Der Einzeiler
 
 Auf dem Proxmox-Host als root:
